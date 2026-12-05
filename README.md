@@ -11,6 +11,18 @@ runtime dependencies and does not send data over the network.
 
 Requires Python 3.10 or newer.
 
+Create and activate a virtual environment from the project directory:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+On Windows (PowerShell), use `py -m venv .venv` and
+`.\.venv\Scripts\Activate.ps1` instead.
+
+Install the package and development dependencies:
+
 ```bash
 python -m pip install -e ".[dev]"
 ```
