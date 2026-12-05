@@ -26,6 +26,19 @@ Install the package and development dependencies:
 ```bash
 python -m pip install -e ".[dev]"
 ```
+## Using in Colab
+
+Colab's local filesystem is erased when the runtime disconnects. To keep run state:
+
+```python
+from google.colab import drive
+drive.mount("/content/drive")
+
+from lab_ledger import Workspace
+ws = Workspace("/content/drive/MyDrive/lab_ledger_workspace")
+```
+
+Without a mounted path, checkpoints are lost on disconnect.
 
 ## Run the synthetic example
 
@@ -53,6 +66,30 @@ retry also fails, RunKeeper emits a `RuntimeWarning` and raises the write error.
 See [examples/toy_regression.ipynb](examples/toy_regression.ipynb) for the
 notebook version of the synthetic demo.
 
+## Process a committed notebook submission
+
+After committing a synthetic notebook, process its last commit with:
+
+```bash
+aw process examples/toy_regression.ipynb --workspace workspace
+```
+
+`aw process` records a snapshot in `workspace/submissions.json`, checks saved
+cell outputs, compares code and saved outputs with the latest earlier
+submission of the same notebook path, creates a descriptive mocked summary,
+and writes a new draft under `workspace/reports/`. Processing never overwrites
+an existing report and does not mark any result as validated.
+
+The execution check uses three labels:
+
+- `ran without errors`
+- `errors found`
+- `not run / unknown`
+
+The prior-version lookup uses the submission index, not the branch or its
+current `HEAD`. If the notebook has uncommitted changes, the command warns and
+continues using the last committed version.
+
 ## Tests
 
 ```bash
@@ -65,6 +102,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the local test workflow.
 
 ## Future work
 
-Notebook submission processing, validation, diffs, reports, CLI review/history,
-GitHub Actions, a dedicated Drive adapter, and hosted LLM integration are
-deferred. The default workflow remains synthetic-only and offline.
+CLI researcher review/history, GitHub Actions, a dedicated Drive adapter,
+real hosted-LLM integration, and real-lab data are deferred. The default
+submission workflow remains synthetic-only and offline.
