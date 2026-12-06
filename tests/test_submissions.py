@@ -1,6 +1,7 @@
 import json
 import subprocess
 from pathlib import Path
+from typing import Any, get_type_hints
 
 import pytest
 
@@ -10,6 +11,11 @@ from lab_ledger.report import generate_report
 from lab_ledger.submissions import SubmissionIndex
 from lab_ledger.summarize import build_mock_summary, check_summary_boundary
 from lab_ledger.validity import check_notebook_outputs
+
+
+def test_submission_index_save_annotations_resolve() -> None:
+    hints = get_type_hints(SubmissionIndex.save)
+    assert hints["submissions"] == list[dict[str, Any]]
 
 
 def write_notebook(
