@@ -314,11 +314,37 @@ Today, a researcher commits a notebook themselves and then runs `aw process`. A 
 ws.submit("added covariate X")
 ```
 
-`submit()` would save the notebook with its outputs into the project's cloned repository, commit it, push it to GitHub, and record a snapshot that links the run ID to the commit SHA. This would:
+`submit()` would save the notebook with its outputs into the project's cloned repository, commit it, push it to GitHub, and record a snapshot that links the run ID to the commit SHA.
 
-- remove ambiguity about which commit belongs to which run, because the commit is created at submission time
-- define "explicitly submitted" precisely, as anything created by `submit()`, which gives the diff step an unambiguous baseline
-- let researchers build a version history while they work, without leaving Colab
+**How this improves the research experience**
+
+- **Fewer manual steps.** Researchers no longer save the notebook, switch to Git, write a commit, and then run `aw process`. One call from inside Colab replaces that sequence, so there are fewer places to make a mistake or forget a step.
+- **No guessing which commit belongs to which run.** Today the run link is supplied by hand with `--run-id`. Because `submit()` creates the commit and records the run ID together, history is accurate by construction.
+- **Notebook outputs are never lost.** The notebook is saved with its outputs at submission time, so the version that gets processed is the one the researcher actually ran, not a stale or unsaved copy.
+- **Clear comparisons.** "Explicitly submitted" means created by `submit()`, so diffs always compare against a known earlier submission instead of whichever commit touched the file last.
+- **A readable project history.** Each submission carries the researcher's own message, such as "added covariate X", so history and reports show why the analysis changed, not just that it did.
+- **Work stays on GitHub.** Pushing at submission time protects against runtime resets and gives collaborators and the PI a shared, versioned record without leaving Colab.
+- **Easier for newcomers.** Researchers who are not comfortable with Git can still keep a full version history.
+
+### Data checkpoints (Parquet folder management)
+
+Today, checkpoints store small JSON values. A planned extension lets a researcher save DataFrames with a run so they can recover their working data after a Colab disconnect without tracking Parquet paths by hand:
+
+```python
+run.save_frame("cleaned", df)
+frames = ws.resume(run_id, config).load_frames()
+```
+
+Lab Ledger would manage a Parquet folder for each run, keep a record of each dataset's name, location, shape, and save time, and update the saved files whenever a frame is saved again. On resume it would report what was recovered, for example `cleaned (58 x 8)`.
+
+**How this improves the research experience**
+
+- **Disconnects stop costing work.** A Colab runtime reset no longer means re-running cleaning and transformation steps to rebuild DataFrames.
+- **No file bookkeeping.** Researchers don't need to remember which Parquet files exist, where they are on Drive, or what they were called, and they don't need to rewrite imports whenever new data is added.
+- **Recovery is clear.** On resume, Lab Ledger lists the recovered datasets by name, so the researcher knows what is available before continuing.
+- **Changes are kept.** Saving again updates the stored Parquet files, so alterations and transformations made during the analysis are preserved.
+- **Work stays organized.** Datasets live with the run that produced them, which keeps projects tidy and makes it easier to pick up work days later or share it with a collaborator.
+- **Fits the existing workflow.** Recovered data comes from the same run, config, and history that Lab Ledger already tracks, so partial work is easy to tell apart from a completed, reviewed submission.
 
 ### Other deferred items
 
