@@ -29,7 +29,7 @@ class Workspace:
         config_digest = hash_config(normalized)
         duplicate_of = self._find_duplicate(config_digest)
         now = datetime.now(timezone.utc)
-        created_at = now.isoformat(timespec="seconds").replace("+00:00", "Z")
+        created_at = now.isoformat(timespec="microseconds").replace("+00:00", "Z")
         timestamp = now.strftime("%Y%m%dT%H%M%SZ")
         base_run_id = f"{project_slug}-{timestamp}-{config_digest[:8]}"
 
@@ -59,8 +59,7 @@ class Workspace:
             return Run(run_id, state, self._storage)
 
     def resume(self, run_id: str, config: Mapping[str, object]) -> "Run":
-        state = self._storage.load(run_id)
-        self._validate_state(run_id, state)
+        state = self.get_run_state(run_id)
         expected_hash = hash_config(config)
         if state["config_hash"] != expected_hash:
             raise ConfigMismatchError(
@@ -70,6 +69,25 @@ class Workspace:
         if state["status"] != "running":
             raise RunStateError(f"Cannot resume run {run_id!r}: it is not running.")
         return Run(run_id, state, self._storage)
+
+    def get_run_state(self, run_id: str) -> dict[str, Any]:
+        state = self._storage.load(run_id)
+        self._validate_state(run_id, state)
+        return state
+
+    def list_run_states(self, project: str) -> list[dict[str, Any]]:
+        states = [
+            self.get_run_state(run_id)
+            for run_id in self._storage.list_run_ids()
+        ]
+        matching = [state for state in states if state["project"] == project]
+        return sorted(
+            matching,
+            key=lambda state: (
+                datetime.fromisoformat(state["created_at"].replace("Z", "+00:00")),
+                state["run_id"],
+            ),
+        )
 
     def _find_duplicate(self, config_digest: str) -> str | None:
         for run_id in self._storage.list_run_ids():

@@ -35,6 +35,8 @@ def generate_report(
                 "",
             ]
         )
+        if entry.get("run_id"):
+            lines.extend([f"**Run ID:** `{entry['run_id']}`", ""])
         if failing_cells:
             lines.extend(
                 [

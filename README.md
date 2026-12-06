@@ -32,11 +32,11 @@ python -m pip install -e ".[dev]"
 For an example of how a researcher could use the project, open
 [`examples/research_workflow_colab.ipynb`](examples/research_workflow_colab.ipynb).
 It runs a synthetic sensor-calibration analysis, saves fold checkpoints on
-Drive, and demonstrates submitting the saved notebook for a Part 2 draft
-report. Upload the local notebook through **File > Upload notebook** if it is
-not yet on GitHub. It uses synthetic data and does not require Part 3. Set its
-`SOURCE_REF` to a pushed Part 2 commit containing the Python import fix; Colab
-cannot clone uncommitted local changes.
+Drive, and demonstrates submitting the saved notebook, inspecting its draft,
+explicitly reviewing it, and checking project history. Upload the local
+notebook through **File > Upload notebook** if it is not yet on GitHub. It
+uses synthetic data. Set its `SOURCE_REF` to a pushed commit containing Part 3
+and the Python import fix; Colab cannot clone uncommitted local changes.
 
 This walkthrough uses synthetic data. You need a Google account, a Colab
 runtime, and access to a Git repository containing the version of RunKeeper

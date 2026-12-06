@@ -5,6 +5,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from lab_ledger.diffs import find_git_root, notebook_at_commit
 
@@ -31,7 +32,16 @@ class SubmissionIndex:
         matches = [item for item in self.list() if item["notebook"] == notebook]
         return matches[-1] if matches else None
 
-    def record(self, notebook: str | Path) -> dict[str, Any]:
+    def record(
+        self,
+        notebook: str | Path,
+        *,
+        run_id: str | None = None,
+        project: str | None = None,
+    ) -> dict[str, Any]:
+        if (run_id is None) != (project is None):
+            raise ValueError("A linked submission requires both run ID and project.")
+
         path = Path(notebook).resolve()
         repo = find_git_root(path)
         relative = path.relative_to(repo).as_posix()
@@ -55,12 +65,15 @@ class SubmissionIndex:
         metadata = data.get("metadata", {})
         lab_metadata = metadata.get("lab_ledger", {})
         snapshot = {
+            "submission_id": uuid4().hex,
             "notebook": relative,
             "commit": commit,
+            "run_id": run_id,
+            "project": project,
             "config": lab_metadata.get("config"),
             "output": lab_metadata.get("output"),
             "submitted_at": datetime.now(timezone.utc)
-            .isoformat(timespec="seconds")
+            .isoformat(timespec="microseconds")
             .replace("+00:00", "Z"),
             "has_uncommitted_changes": bool(status),
         }
