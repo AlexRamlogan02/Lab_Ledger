@@ -26,12 +26,26 @@ def generate_report(
     if not entries:
         lines.extend(["No submissions were pending report generation.", ""])
     for entry in entries:
+        failing_cells = entry.get("failing_cells", [])
         lines.extend(
             [
                 f"## {entry['notebook']} @ `{str(entry['commit'])[:12]}`",
                 "",
                 f"**Execution status:** {entry['status']}",
                 "",
+            ]
+        )
+        if failing_cells:
+            lines.extend(
+                [
+                    "**Failing cells:**",
+                    "",
+                    *[f"- {cell}" for cell in failing_cells],
+                    "",
+                ]
+            )
+        lines.extend(
+            [
                 f"**Summary:** {entry['summary']}",
                 "",
                 "### Code diff",

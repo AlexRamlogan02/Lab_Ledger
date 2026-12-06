@@ -1,6 +1,8 @@
 import difflib
+import json
 import subprocess
 from pathlib import Path
+from typing import Any
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -25,6 +27,16 @@ def find_git_root(path: str | Path) -> Path:
         return Path(result.stdout.strip())
     except subprocess.CalledProcessError as error:
         raise ValueError(f"{candidate} is not inside a Git repository.") from error
+
+
+def notebook_at_commit(notebook: str | Path, commit: str) -> dict[str, Any]:
+    path = Path(notebook).resolve()
+    repo = find_git_root(path)
+    relative = path.relative_to(repo).as_posix()
+    document = json.loads(_git(repo, "show", f"{commit}:{relative}"))
+    if not isinstance(document, dict):
+        raise ValueError(f"Committed notebook {relative} is not a JSON object.")
+    return document
 
 
 def code_diff(

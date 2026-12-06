@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from lab_ledger.diffs import find_git_root
+from lab_ledger.diffs import find_git_root, notebook_at_commit
 
 
 class SubmissionIndex:
@@ -49,7 +49,7 @@ class SubmissionIndex:
             raise ValueError(f"No committed version exists for {relative}.")
 
         prior = self.prior_for(relative)
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = notebook_at_commit(path, commit)
         metadata = data.get("metadata", {})
         lab_metadata = metadata.get("lab_ledger", {})
         snapshot = {

@@ -1,5 +1,7 @@
 import json
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 
 def check_notebook_outputs(notebook: str | Path) -> dict[str, str | list[str]]:
@@ -9,6 +11,12 @@ def check_notebook_outputs(notebook: str | Path) -> dict[str, str | list[str]]:
     except (OSError, json.JSONDecodeError) as error:
         raise ValueError(f"Could not read notebook {path}: {error}") from error
 
+    return check_notebook_document(document)
+
+
+def check_notebook_document(
+    document: Mapping[str, Any],
+) -> dict[str, str | list[str]]:
     failing: list[str] = []
     saw_outputs = False
     for index, cell in enumerate(document.get("cells", []), start=1):

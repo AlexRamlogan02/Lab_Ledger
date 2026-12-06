@@ -2,11 +2,11 @@ import argparse
 import warnings
 from pathlib import Path
 
-from lab_ledger.diffs import code_diff, output_diff
+from lab_ledger.diffs import code_diff, notebook_at_commit, output_diff
 from lab_ledger.report import generate_report
 from lab_ledger.submissions import SubmissionIndex
 from lab_ledger.summarize import build_mock_summary
-from lab_ledger.validity import check_notebook_outputs
+from lab_ledger.validity import check_notebook_document
 
 
 def process(notebook: str, workspace: str = "workspace") -> Path:
@@ -20,7 +20,9 @@ def process(notebook: str, workspace: str = "workspace") -> Path:
             RuntimeWarning,
         )
 
-    validity = check_notebook_outputs(notebook)
+    validity = check_notebook_document(
+        notebook_at_commit(notebook, snapshot["commit"])
+    )
     code = code_diff(
         notebook,
         snapshot["prior_commit"],

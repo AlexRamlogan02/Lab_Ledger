@@ -86,9 +86,11 @@ The execution check uses three labels:
 - `errors found`
 - `not run / unknown`
 
+Errored reports name the failing cell and its reported exception type.
+
 The prior-version lookup uses the submission index, not the branch or its
 current `HEAD`. If the notebook has uncommitted changes, the command warns and
-continues using the last committed version.
+continues using the last committed version for its status, metadata, and diffs.
 
 ## Tests
 

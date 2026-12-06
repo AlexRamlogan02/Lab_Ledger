@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from lab_ledger.cli import process
 from lab_ledger.diffs import code_diff, output_diff
 from lab_ledger.report import generate_report
 from lab_ledger.submissions import SubmissionIndex
@@ -11,7 +12,13 @@ from lab_ledger.summarize import build_mock_summary, check_summary_boundary
 from lab_ledger.validity import check_notebook_outputs
 
 
-def write_notebook(path: Path, *, execution_count, outputs) -> None:
+def write_notebook(
+    path: Path,
+    *,
+    execution_count,
+    outputs,
+    metadata: dict | None = None,
+) -> None:
     path.write_text(
         json.dumps(
             {
@@ -23,7 +30,7 @@ def write_notebook(path: Path, *, execution_count, outputs) -> None:
                         "source": ["print('synthetic')\n"],
                     }
                 ],
-                "metadata": {},
+                "metadata": metadata or {},
                 "nbformat": 4,
                 "nbformat_minor": 5,
             }
@@ -91,6 +98,107 @@ def test_report_never_overwrites_existing_file(tmp_path) -> None:
 
     assert second != first
     assert first.read_text(encoding="utf-8") == "researcher edits"
+
+
+def test_process_uses_committed_notebook_when_worktree_is_dirty(tmp_path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "user.email", "test@example.com"],
+        check=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "user.name", "Test User"],
+        check=True,
+    )
+    notebook = repo / "examples" / "toy.ipynb"
+    notebook.parent.mkdir()
+    write_notebook(
+        notebook,
+        execution_count=1,
+        outputs=[{"output_type": "stream", "name": "stdout", "text": "committed\n"}],
+        metadata={
+            "lab_ledger": {
+                "config": {"version": "committed"},
+                "output": {"result": "committed"},
+            }
+        },
+    )
+    subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "commit", "-m", "committed notebook", "-q"],
+        check=True,
+    )
+    write_notebook(
+        notebook,
+        execution_count=2,
+        outputs=[
+            {
+                "output_type": "error",
+                "ename": "UncommittedError",
+                "evalue": "not part of the submission",
+                "traceback": [],
+            }
+        ],
+        metadata={
+            "lab_ledger": {
+                "config": {"version": "working-copy"},
+                "output": {"result": "working-copy"},
+            }
+        },
+    )
+
+    with pytest.warns(RuntimeWarning, match="last committed version"):
+        report = process(str(notebook), str(tmp_path / "workspace"))
+
+    content = report.read_text(encoding="utf-8")
+    assert "**Execution status:** ran without errors" in content
+    assert "UncommittedError" not in content
+    submissions = json.loads(
+        (tmp_path / "workspace" / "submissions.json").read_text(encoding="utf-8")
+    )
+    assert submissions[0]["config"] == {"version": "committed"}
+    assert submissions[0]["output"] == {"result": "committed"}
+
+
+def test_report_names_failing_cells(tmp_path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "user.email", "test@example.com"],
+        check=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "user.name", "Test User"],
+        check=True,
+    )
+    notebook = repo / "examples" / "broken.ipynb"
+    notebook.parent.mkdir()
+    write_notebook(
+        notebook,
+        execution_count=1,
+        outputs=[
+            {
+                "output_type": "error",
+                "ename": "ValueError",
+                "evalue": "synthetic failure",
+                "traceback": [],
+            }
+        ],
+    )
+    subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "commit", "-m", "errored notebook", "-q"],
+        check=True,
+    )
+
+    report = process(str(notebook), str(tmp_path / "workspace"))
+
+    content = report.read_text(encoding="utf-8")
+    assert "**Execution status:** errors found" in content
+    assert "- cell 1 (ValueError)" in content
 
 
 def test_submissions_use_most_recent_same_notebook(tmp_path) -> None:
