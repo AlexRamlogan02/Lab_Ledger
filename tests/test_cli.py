@@ -1,12 +1,18 @@
 import json
 import subprocess
 from pathlib import Path
+from typing import Any, get_type_hints
 
 import pytest
 
 from lab_ledger.cli import history, main, process
 from lab_ledger.reviews import ReportReviewIndex
 from lab_ledger.workspace import Workspace
+
+
+def test_review_index_save_annotations_resolve() -> None:
+    hints = get_type_hints(ReportReviewIndex._save)
+    assert hints["reviews"] == list[dict[str, Any]]
 
 
 def _write_committed_notebook(repo: Path) -> Path:
