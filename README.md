@@ -1,6 +1,6 @@
-# RunKeeper
+# Lab Ledger
 
-RunKeeper is a local-first foundation for saving and resuming synthetic notebook
+Lab Ledger is a local-first foundation for saving and resuming synthetic notebook
 analysis runs. Part 1 provides stable configuration hashing, duplicate labels,
 atomic local persistence with retry-once warnings, checkpoints, and resumable
 work units. Configs use compact sorted-key JSON; integral floats normalize to
@@ -39,7 +39,7 @@ uses synthetic data. Set its `SOURCE_REF` to a pushed commit containing Part 3
 and the Python import fix; Colab cannot clone uncommitted local changes.
 
 This walkthrough uses synthetic data. You need a Google account, a Colab
-runtime, and access to a Git repository containing the version of RunKeeper
+runtime, and access to a Git repository containing the version of Lab Ledger
 you want to test. Colab clones only committed and pushed changes. If the
 repository is private, authenticate using an appropriate GitHub method; never
 put credentials in the notebook.
@@ -47,7 +47,7 @@ put credentials in the notebook.
 Enter each code block below in a separate Colab cell. Commands using `%` and
 `!` are Colab notebook commands, not Python scripts.
 
-### 1. Mount Drive and install RunKeeper
+### 1. Mount Drive and install Lab Ledger
 
 Mount Drive and approve the authorization prompt:
 
@@ -143,7 +143,7 @@ new demo.
 ### 4. Process a committed synthetic notebook
 
 This example links the finished run to the repository's existing synthetic
-notebook. The link is an explicit researcher choice; RunKeeper does not verify
+notebook. The link is an explicit researcher choice; Lab Ledger does not verify
 that the notebook produced the run.
 
 ```python
@@ -227,7 +227,7 @@ without calling the callback again. A configuration mismatch raises
 `ConfigMismatchError`. Call `Run.finish(output)` to persist final output.
 
 Writes use an atomic file replacement. A failed write is retried once; if the
-retry also fails, RunKeeper emits a `RuntimeWarning` and raises the write error.
+retry also fails, Lab Ledger emits a `RuntimeWarning` and raises the write error.
 
 See [examples/toy_regression.ipynb](examples/toy_regression.ipynb) for the
 notebook version of the synthetic demo.
@@ -247,7 +247,7 @@ cell outputs, compares code and saved outputs with the latest earlier
 submission of the same notebook path, creates a descriptive mocked summary,
 and writes a new draft under `workspace/reports/`. Pass the run ID printed by
 the example to link the submission to a finished persisted run. This link is
-explicit; RunKeeper does not guess based on matching configurations. Processing
+explicit; Lab Ledger does not guess based on matching configurations. Processing
 never overwrites an existing report or marks any result as validated.
 
 The execution check uses three labels:
