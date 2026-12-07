@@ -10,8 +10,8 @@ Use Python 3.10 or newer and Git. Clone the repository (or your fork), create
 a branch, and set up a virtual environment:
 
 ```bash
-git clone https://github.com/AlexRamlogan02/Lab-Ledger.git
-cd RunKeeper
+git clone https://github.com/AlexRamlogan02/Lab_Ledger.git lab-ledger
+cd lab-ledger
 git switch -c my-change
 python3 -m venv .venv
 source .venv/bin/activate

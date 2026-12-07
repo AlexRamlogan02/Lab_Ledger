@@ -219,10 +219,11 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-## extra stuff for local development
+## extra stuff for local development and documentation
 *.pdf
 solution_design_report.*
 notes.md
+figures/*
 
 # Local analysis data
 workspace/
